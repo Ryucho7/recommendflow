@@ -1,0 +1,8 @@
+# 빌드와 실습 상태를 공개하지 않는다.
+.env
+.venv/
+__pycache__/
+*.pyc
+.gradle/
+build/
+*.log
