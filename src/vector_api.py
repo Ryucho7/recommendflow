@@ -1,8 +1,16 @@
 """FastAPI는 카페·식당의 합성 장바구니로 학습한 벡터를 pgvector에서 조회한다."""
+from pathlib import Path as SecretPath
 from fastapi import APIRouter, HTTPException
 import os
 import psycopg
 from recommend import fit, profile, recommend
+
+
+def local_secret(name):
+    """Compose에서는 전용 파일을 읽고 기존 단독 실행만 환경 변수를 사용한다."""
+    path=SecretPath('/run/secrets') / name
+    return path.read_text(encoding='utf-8') if path.is_file() else os.environ[name]
+
 
 router=APIRouter()
 
@@ -15,7 +23,7 @@ def similar(shop:int,item:int):
     rows=[[shop,1,0,100,*[int(i==item) for i in range(6)]]]
     vectors=fit()
     _,query=profile(rows,shop,vectors)
-    with psycopg.connect(host="vectors",user="postgres",password=os.environ["LAB_PASS"]) as db:
+    with psycopg.connect(host="vectors",user="postgres",password=local_secret("LAB_PASS")) as db:
         db.execute("create extension if not exists vector")
         db.execute("create temp table items(id int, embedding vector)")
         for i in range(6):
